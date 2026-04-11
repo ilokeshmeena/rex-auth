@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "10452771261",
+    "project_id": "rexvitauth",
+    "storage_bucket": "rexvitauth.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10452771261:android:56ef1267870582e1fab2d4",
+        "android_client_info": {
+          "package_name": "com.rexvit.rexauth"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZegj_8N93mTS1y9pcU1L48-BDCDm-gFs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
