@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_background.dart';
 import '../../../../core/widgets/auth_card.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/widgets/rounded_input_field.dart';
+import '../../../../core/widgets/status_banner.dart';
 import '../providers/auth_providers.dart';
 import 'login_screen.dart';
 
@@ -25,6 +26,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  String? _inlineError;
 
   @override
   void dispose() {
@@ -44,6 +46,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           final message = ref
               .read(authActionControllerProvider.notifier)
               .mapErrorMessage(error);
+          setState(() => _inlineError = message ?? 'Sign up failed.');
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
@@ -53,8 +56,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       );
     });
 
-    final authActionState = ref.watch(authActionControllerProvider);
-    final isLoading = authActionState.isLoading;
+    final isLoading = ref.watch(authActionIsLoadingProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -73,6 +75,27 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      child: _inlineError == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              key: ValueKey(_inlineError),
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.md,
+                              ),
+                              child: StatusBanner(message: _inlineError!),
+                            ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.only(bottom: AppSpacing.md),
+                              child: LinearProgressIndicator(),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     RoundedInputField(
                       controller: _emailController,
                       label: 'Email',
@@ -80,6 +103,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       keyboardType: TextInputType.emailAddress,
                       enabled: !isLoading,
                       prefixIcon: const Icon(Icons.mail_outline_rounded),
+                      onChanged: (_) {
+                        if (_inlineError != null) {
+                          setState(() => _inlineError = null);
+                        }
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
                     RoundedInputField(
@@ -89,6 +117,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       obscureText: true,
                       enabled: !isLoading,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      onChanged: (_) {
+                        if (_inlineError != null) {
+                          setState(() => _inlineError = null);
+                        }
+                      },
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     const OTPText(secret: _demoTotpSecret, showProgress: true),

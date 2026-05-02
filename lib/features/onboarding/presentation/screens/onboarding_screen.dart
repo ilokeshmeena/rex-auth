@@ -18,8 +18,7 @@ class OnboardingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authActionState = ref.watch(authActionControllerProvider);
-    final isLoading = authActionState.isLoading;
+    final isLoading = ref.watch(authActionIsLoadingProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -51,12 +50,14 @@ class OnboardingScreen extends ConsumerWidget {
                             : () => context.go(LoginScreen.routePath),
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      OutlinedButton(
+                      OutlinedButton.icon(
                         onPressed: isLoading
                             ? null
                             : () => context.go(SignupScreen.routePath),
-                        child: const Text('Create Account'),
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        label: const Text('Create Account'),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
                       TextButton(
                         onPressed: isLoading
                             ? null

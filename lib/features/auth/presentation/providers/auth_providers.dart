@@ -18,6 +18,25 @@ final authStateChangesProvider = StreamProvider<AuthUser?>((ref) {
   return repository.authStateChanges();
 });
 
+final authCurrentUserProvider = Provider<AuthUser?>(
+  (ref) => ref.watch(authStateChangesProvider).valueOrNull,
+);
+
+final authStateProvider = Provider<AuthUser?>((ref) {
+  final user = ref.watch(authCurrentUserProvider);
+  if (user == null || user.isLocal) {
+    return null;
+  }
+
+  return user;
+});
+
+final authActionIsLoadingProvider = Provider<bool>(
+  (ref) => ref.watch(
+    authActionControllerProvider.select((state) => state.isLoading),
+  ),
+);
+
 final authActionControllerProvider =
     AsyncNotifierProvider<AuthActionController, void>(AuthActionController.new);
 

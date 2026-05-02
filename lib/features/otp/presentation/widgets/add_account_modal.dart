@@ -103,6 +103,13 @@ class _AddAccountModalState extends ConsumerState<_AddAccountModal> {
                   isLoading: _isSaving,
                   onPressed: _isSaving ? null : _submit,
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                TextButton(
+                  onPressed: _isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
               ],
             ),
           ),
@@ -134,8 +141,8 @@ class _AddAccountModalState extends ConsumerState<_AddAccountModal> {
     setState(() => _isSaving = true);
 
     try {
-      ref
-          .read(otpEntriesProvider.notifier)
+      await ref
+          .read(otpAccountsControllerProvider.notifier)
           .addManual(issuer: serviceName, accountName: email, secret: secret);
 
       if (!mounted) {
@@ -157,6 +164,21 @@ class _AddAccountModalState extends ConsumerState<_AddAccountModal> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(error.message)));
+    } on Exception {
+      setState(() => _isSaving = false);
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Unable to save this account right now. Check ENV_KEY and try again.',
+            ),
+          ),
+        );
     }
   }
 }

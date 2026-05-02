@@ -8,6 +8,7 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/navigation/presentation/screens/navigation_shell_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/otp/presentation/screens/otp_scanner_screen.dart';
+import '../../features/settings/presentation/screens/privacy_policy_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -26,7 +27,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           location == SignupScreen.routePath;
       final isProtectedRoute =
           location == HomeScreen.routePath ||
-          location == SettingsScreen.routePath ||
           location == OtpScannerScreen.routePath;
 
       if (!isAuthenticated && isProtectedRoute) {
@@ -59,6 +59,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: OtpScannerScreen.routePath,
         name: OtpScannerScreen.routeName,
         builder: (context, state) => const OtpScannerScreen(),
+      ),
+      GoRoute(
+        path: PrivacyPolicyScreen.routePath,
+        name: PrivacyPolicyScreen.routeName,
+        builder: (context, state) => const PrivacyPolicyScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) {

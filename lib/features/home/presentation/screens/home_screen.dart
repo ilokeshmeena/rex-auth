@@ -9,8 +9,8 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/auth_card.dart';
 import '../../../../core/widgets/gradient_button.dart';
+import '../../../../core/widgets/status_banner.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../otp/domain/entities/otp_entry.dart';
 import '../../../otp/presentation/providers/otp_entries_provider.dart';
 import '../../../otp/presentation/providers/otp_timer_provider.dart';
 import '../../../otp/presentation/screens/otp_scanner_screen.dart';
@@ -24,9 +24,10 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateChangesProvider);
-    final user = authState.valueOrNull;
-    final entries = ref.watch(otpEntriesProvider);
+    final user = ref.watch(authCurrentUserProvider);
+    final otpItems = ref.watch(otpListProvider);
+    final isHydrating = ref.watch(otpAccountsIsHydratingProvider);
+    final error = ref.watch(otpAccountsErrorProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +43,13 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Expanded(child: _AccountsLayout(entries: entries)),
+        Expanded(
+          child: _AccountsLayout(
+            items: otpItems,
+            isLoading: isHydrating && otpItems.isEmpty,
+            error: error,
+          ),
+        ),
       ],
     );
   }
@@ -120,30 +127,79 @@ class _HomeTopBar extends StatelessWidget {
 }
 
 class _AccountsLayout extends StatelessWidget {
-  const _AccountsLayout({required this.entries});
+  const _AccountsLayout({
+    required this.items,
+    required this.isLoading,
+    required this.error,
+  });
 
-  final List<OtpEntry> entries;
+  final List<OtpListItem> items;
+  final bool isLoading;
+  final Object? error;
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.03),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    if (isLoading) {
+      return const Center(
+        key: ValueKey('accounts_loading'),
+        child: CircularProgressIndicator(),
+      );
+    }
+
+    if (error != null && items.isEmpty) {
       return ListView(
+        key: const ValueKey('accounts_error'),
+        physics: const BouncingScrollPhysics(),
+        children: const [
+          StatusBanner(
+            message:
+                'Unable to load your accounts right now. Please try again.',
+          ),
+        ],
+      );
+    }
+
+    if (items.isEmpty) {
+      return ListView(
+        key: const ValueKey('accounts_empty'),
         physics: const BouncingScrollPhysics(),
         children: const [_EmptyStateCard()],
       );
     }
 
     return LayoutBuilder(
+      key: const ValueKey('accounts_content'),
       builder: (context, constraints) {
         final useGrid = constraints.maxWidth >= AppBreakpoints.medium;
 
         if (!useGrid) {
           return ListView.separated(
             physics: const BouncingScrollPhysics(),
-            itemCount: entries.length,
+            itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) =>
-                _OtpAccountCard(entry: entries[index]),
+                _OtpAccountCard(item: items[index]),
           );
         }
 
@@ -155,9 +211,8 @@ class _AccountsLayout extends StatelessWidget {
             mainAxisSpacing: AppSpacing.sm,
             childAspectRatio: 1.75,
           ),
-          itemCount: entries.length,
-          itemBuilder: (context, index) =>
-              _OtpAccountCard(entry: entries[index]),
+          itemCount: items.length,
+          itemBuilder: (context, index) => _OtpAccountCard(item: items[index]),
         );
       },
     );
@@ -177,14 +232,15 @@ class _EmptyStateCard extends StatelessWidget {
   }
 }
 
-class _OtpAccountCard extends ConsumerWidget {
-  const _OtpAccountCard({required this.entry});
+class _OtpAccountCard extends StatelessWidget {
+  const _OtpAccountCard({required this.item});
 
-  final OtpEntry entry;
+  final OtpListItem item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final otp = ref.watch(otpCodeProvider(entry.secret));
+  Widget build(BuildContext context) {
+    final entry = item.entry;
+    final otp = item.code;
     final theme = Theme.of(context);
 
     return AuthCard(
@@ -209,6 +265,7 @@ class _OtpAccountCard extends ConsumerWidget {
                 IconButton(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: otp.value));
+                    await HapticFeedback.lightImpact();
                     if (!context.mounted) {
                       return;
                     }

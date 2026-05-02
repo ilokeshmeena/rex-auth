@@ -33,17 +33,21 @@ class RoundedInputField extends StatelessWidget {
       children: [
         Text(label, style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          enabled: enabled,
-          onChanged: onChanged,
-          style: theme.textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hintText,
-            prefixIcon: prefixIcon,
-            errorText: errorText,
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: TextField(
+            controller: controller,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            enabled: enabled,
+            onChanged: onChanged,
+            style: theme.textTheme.bodyLarge,
+            decoration: InputDecoration(
+              hintText: hintText,
+              prefixIcon: prefixIcon,
+              errorText: errorText,
+            ),
           ),
         ),
       ],

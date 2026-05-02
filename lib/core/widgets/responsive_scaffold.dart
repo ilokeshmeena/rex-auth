@@ -93,45 +93,49 @@ class _FloatingSegmentedControl extends StatelessWidget {
             final isActive = currentIndex == index;
 
             return Expanded(
-              child: GestureDetector(
-                onTap: () => onDestinationSelected(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isActive ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadii.lg),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconTheme(
-                        data: IconThemeData(
-                          color: isActive
-                              ? Colors.white
-                              : Theme.of(context).colorScheme.onSurface,
-                          size: 18,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  onTap: () => onDestinationSelected(index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isActive ? AppColors.primary : Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(
+                            color: isActive
+                                ? Colors.white
+                                : Theme.of(context).colorScheme.onSurface,
+                            size: 18,
+                          ),
+                          child: destination.selectedIcon ?? destination.icon,
                         ),
-                        child: destination.selectedIcon ?? destination.icon,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          destination.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: isActive
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            destination.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: isActive
+                                      ? Colors.white
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

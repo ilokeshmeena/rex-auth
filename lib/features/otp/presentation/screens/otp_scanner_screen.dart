@@ -6,6 +6,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_background.dart';
+import '../../../../core/widgets/auth_card.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../domain/exceptions/otp_scan_failure.dart';
 import '../providers/otp_entries_provider.dart';
@@ -48,8 +50,8 @@ class _OtpScannerScreenState extends ConsumerState<OtpScannerScreen> {
     await _controller.stop();
 
     try {
-      final entry = ref
-          .read(otpEntriesProvider.notifier)
+      final entry = await ref
+          .read(otpAccountsControllerProvider.notifier)
           .addFromRawValue(rawValue);
       if (!mounted) {
         return;
@@ -64,85 +66,117 @@ class _OtpScannerScreenState extends ConsumerState<OtpScannerScreen> {
         );
       context.pop();
     } on OtpScanFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
-      _isHandlingScan = false;
-      await _controller.start();
+      await _showFailureAndResume(error.message);
+    } on Exception {
+      await _showFailureAndResume(
+        'Unable to save this account right now. Check ENV_KEY and try again.',
+      );
     }
+  }
+
+  Future<void> _showFailureAndResume(String message) async {
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    _isHandlingScan = false;
+    await _controller.start();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.darkBackground
-          : AppColors.lightBackground,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: () => context.pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Expanded(
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.xl),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          MobileScanner(
-                            controller: _controller,
-                            fit: BoxFit.cover,
-                            onDetect: _handleDetect,
-                            errorBuilder: (context, error) {
-                              return ColoredBox(
-                                color: Theme.of(context).colorScheme.surface,
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.md,
-                                    ),
-                                    child: Text(
-                                      'Camera unavailable. Check camera permissions and try again.',
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium,
-                                    ),
+      backgroundColor: Colors.transparent,
+      body: AppBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Scan a QR code',
+                      style: Theme.of(context).textTheme.headlineLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Point your camera at an otpauth QR code to add an account securely.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Expanded(
+                      child: AuthCard(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(AppRadii.xl),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  MobileScanner(
+                                    controller: _controller,
+                                    fit: BoxFit.cover,
+                                    onDetect: _handleDetect,
+                                    errorBuilder: (context, error) {
+                                      return ColoredBox(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.surface,
+                                        child: Center(
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(
+                                              AppSpacing.md,
+                                            ),
+                                            child: Text(
+                                              'Camera unavailable. Check camera permissions and try again.',
+                                              textAlign: TextAlign.center,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
-                                ),
-                              );
-                            },
+                                  const _ScannerOverlay(),
+                                ],
+                              ),
+                            ),
                           ),
-                          const _ScannerOverlay(),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.lg),
+                    GradientButton(
+                      label: 'Add Manually Instead',
+                      onPressed: () => context.pop(),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Center(
+                      child: Text(
+                        'Need help? You can enter the Base32 secret manually.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              GradientButton(
-                label: 'Other method',
-                onPressed: () => context.pop(),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Need help', style: Theme.of(context).textTheme.bodySmall),
-            ],
+            ),
           ),
         ),
       ),
